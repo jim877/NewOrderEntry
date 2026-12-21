@@ -811,6 +811,7 @@
     { "id": "hard_hats",        "label": "Hard Hats",        "category": "PPE",       "triggers": [{ "type": "interview", "value": "Structural Damage" }] },
     { "id": "respirators",      "label": "Respirators",      "category": "PPE",       "triggers": [{ "type": "loss", "value": "Mold" }, { "type": "loss", "value": "Fire" }] },
     { "id": "lights",           "label": "Lights",           "category": "Site",      "triggers": [{ "type": "condition", "value": "noLights" }, { "type": "condition", "value": "boardedUp" }, { "type": "interview", "value": "No Electricity" }, { "type": "interview", "value": "Boarded Up" }] },
+    { "id": "power_bank",       "label": "Power Bank",       "category": "Site",      "matchAll": true, "description": "To test electronics in a home with no power", "triggers": [{ "type": "packout", "value": "Electronics" }, { "type": "condition", "value": "noLights" }] },
     { "id": "heater",           "label": "Heater",           "category": "Site",      "triggers": [{ "type": "condition", "value": "noHeat" }, { "type": "interview", "value": "No Heat" }] },
     { "id": "floor_protection", "label": "Floor Protection", "category": "Site",      "triggers": [{ "type": "packout", "value": "Furniture" }] }
   ]

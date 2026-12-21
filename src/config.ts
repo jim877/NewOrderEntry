@@ -37,6 +37,8 @@ export type LoadTarget = {
   label: string;
   category: string;
   triggers: LoadTrigger[];
+  /** Every trigger must fire, not any one: Power Bank is for electronics AND no power (Bing, 2026-12-21). */
+  matchAll?: boolean;
   description?: string;
 };
 

@@ -6,7 +6,7 @@
 // stays in App.tsx — this module handles the deterministic add/remove
 // shape derivation and the final reducer over `prev`.
 
-import { shouldRetainSharedLoadItem } from "./loadTargets";
+import { shouldRetainSharedLoadItem, needsPowerBank, POWER_BANK } from "./loadTargets";
 
 // Reason text shown in the "Bring: X, Y added because <reason>"
 // SmartNotification toast. Falls back to "condition selected" via the
@@ -31,6 +31,7 @@ export const computeSmartUpdateAdds = (
   v: any,
   currentLoadList: Set<string>,
   currentHandling: Set<string>,
+  packout: string[] = [],
 ): { loadListAdded: string[]; addHandling: string[] } => {
   const loadListAdded: string[] = [];
   const addHandling: string[] = [];
@@ -40,6 +41,7 @@ export const computeSmartUpdateAdds = (
   if ((k === "noLights" && isOn) || (k === "boardedUp" && isOn)) {
     if (!currentLoadList.has("Lights")) loadListAdded.push("Lights");
   }
+  if (k === "noLights" && needsPowerBank(packout, v) && !currentLoadList.has(POWER_BANK)) loadListAdded.push(POWER_BANK);
   if (k === "damageWasWet" && isOn && !currentLoadList.has("Plastic Bags")) loadListAdded.push("Plastic Bags");
   if (k === "damageMoldMildew" && isOn && !currentLoadList.has("Tyvek")) loadListAdded.push("Tyvek");
 
@@ -70,6 +72,7 @@ export const computeSmartUpdateRemovals = (
   };
   if (k === "noHeat") candidates.load.push("Heater");
   if (k === "noLights" || k === "boardedUp") candidates.load.push("Lights");
+  if (k === "noLights") candidates.load.push(POWER_BANK);
   if (k === "damageWasWet") {
     candidates.load.push("Plastic Bags");
     candidates.handling.push("Wet");

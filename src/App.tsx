@@ -312,7 +312,7 @@ import {
   rushGetSeasons,
   computeStorageEstimate,
 } from './utils/dateTime';
-import { loadTargetsFromStorage, matchLoadTargets, SMART_TRIGGER_LABELS, shouldRetainSharedLoadItem, TRIGGER_TYPES, ACTION_TYPE_LABELS } from './utils/loadTargets';
+import { loadTargetsFromStorage, matchLoadTargets, SMART_TRIGGER_LABELS, shouldRetainSharedLoadItem, TRIGGER_TYPES, ACTION_TYPE_LABELS, needsPowerBank, POWER_BANK } from './utils/loadTargets';
 import { relevantScopeInstructionTypes } from './utils/serviceMapping';
 import { interviewAnswersFromOrderData, orderUpdatesFromInterviewAnswers } from './utils/interviewMapping';
 import { ACTION_ITEM_GROUPS, groupActionItems } from './utils/actionItems';
@@ -1652,7 +1652,7 @@ export default function App(){
       const currentLoadList = new Set<string>(data.loadList || []);
       const currentHandling = new Set<string>(data.handlingCodes || []);
       const currentOrderTypes = new Set<string>(data.orderTypes || []);
-      const { loadListAdded, addHandling } = computeSmartUpdateAdds(k, v, currentLoadList, currentHandling);
+      const { loadListAdded, addHandling } = computeSmartUpdateAdds(k, v, currentLoadList, currentHandling, data.packoutSummary || []);
       const pendingRemovals = computeSmartUpdateRemovals(k, v, currentLoadList, currentHandling, currentOrderTypes, data);
 
       if (loadListAdded.length > 0) {
@@ -1882,6 +1882,14 @@ export default function App(){
       data.loadList || [],
       PACKOUT_LOAD_MAP,
     );
+    // Power Bank: electronics to test in a home with no power (Bing, 2026-12-21).
+    const hadBank = needsPowerBank(prevPackoutSummaryRef.current || [], data.noLights);
+    const needBank = needsPowerBank(selected, data.noLights);
+    if (needBank && !hadBank && !(data.loadList || []).includes(POWER_BANK)) added.push(POWER_BANK);
+    if (hadBank && !needBank && (data.loadList || []).includes(POWER_BANK)) {
+      removeCandidates.push(POWER_BANK);
+      if (!removedSelections.includes("Electronics")) removedSelections.push("Electronics");
+    }
     if (added.length) {
       setData(prev => {
         const next = new Set(prev.loadList || []);
@@ -1911,7 +1919,7 @@ export default function App(){
       });
     }
     prevPackoutSummaryRef.current = selected;
-  }, [data.packoutSummary, data.loadList, openSmartConfirm]);
+  }, [data.packoutSummary, data.loadList, data.noLights, openSmartConfirm]);
 
   const updateHowDry = (v) => {
       const { addCodes, removeCodes } = dryHandlingPatch(v);
@@ -4662,7 +4670,7 @@ export default function App(){
                 })()}
 
                 {/* Load List */}
-                {isFieldVisible("loadList") && matchesInterviewSearch("need to bring", "Tall Ladder Extra Manpower Floor Protection Dollies Wardrobe Boxes TV Boxes Blankets Plastic Bags", data.loadList, (data as any).loadListNote) && (() => {
+                {isFieldVisible("loadList") && matchesInterviewSearch("need to bring", "Tall Ladder Extra Manpower Floor Protection Dollies Wardrobe Boxes TV Boxes Blankets Plastic Bags Power Bank", data.loadList, (data as any).loadListNote) && (() => {
                   const log = (data.interviewLog || {}).loadList;
                   const hasAnswers = (data.loadList || []).length > 0;
                   const summary = (data.loadList || []).join(", ") || (!!log && !hasAnswers ? "None" : "");
