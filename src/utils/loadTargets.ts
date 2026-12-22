@@ -3,7 +3,7 @@
 // lives in config; this file holds the localStorage hydration + rule-matching logic.
 
 import { DEFAULT_LOAD_TARGETS } from "../config";
-import type { LoadTarget } from "../config";
+import type { LoadTarget, LoadTrigger } from "../config";
 
 // loadTargetsFromStorage — read user-customized list from localStorage, fall back to defaults.
 // SSR-safe via the `typeof window` check.
@@ -79,26 +79,36 @@ export const shouldRetainSharedLoadItem = (fieldKey: string, item: string, nextV
 };
 
 // matchLoadTargets — given current order data, return the labels of any targets
-// whose triggers match. A target is matched if ANY of its triggers fires.
+// whose triggers match. A target is matched if ANY of its triggers fires, or
+// ALL of them when it has matchAll. A condition flag is read from
+// data.conditions or from the order itself (data.noLights), where the
+// interview keeps it.
 export const matchLoadTargets = (data: any, targets: LoadTarget[] = DEFAULT_LOAD_TARGETS): string[] => {
   const out: string[] = [];
   const conds = (data && data.conditions) || {};
+  const on = (key: string) => { const v = conds[key] ?? (data && data[key]); return v === true || v === "Y"; };
   const losses: string[] = (data && data.orderTypes) || [];
   const packout: string[] = (data && data.packoutSummary) || [];
   const services: string[] = (data && data.serviceOfferings) || [];
+  const fires = (tr: LoadTrigger) => {
+    if (tr.type === "condition") return on(tr.value);
+    if (tr.type === "loss") return losses.includes(tr.value);
+    if (tr.type === "packout") return packout.includes(tr.value);
+    if (tr.type === "service") return services.includes(tr.value);
+    if (tr.type === "interview") { const key = LABEL_TO_COND[tr.value]; return !!key && on(key); }
+    return false;
+  };
   for (const t of targets) {
-    let hit = false;
-    for (const tr of (t.triggers || [])) {
-      if (tr.type === "condition" && conds[tr.value]) { hit = true; break; }
-      if (tr.type === "loss" && losses.includes(tr.value)) { hit = true; break; }
-      if (tr.type === "packout" && packout.includes(tr.value)) { hit = true; break; }
-      if (tr.type === "service" && services.includes(tr.value)) { hit = true; break; }
-      if (tr.type === "interview") {
-        const key = LABEL_TO_COND[tr.value];
-        if (key && conds[key]) { hit = true; break; }
-      }
-    }
+    const triggers = t.triggers || [];
+    const hit = t.matchAll ? triggers.length > 0 && triggers.every(fires) : triggers.some(fires);
     if (hit) out.push(t.label);
   }
   return out;
 };
+
+// POWER_BANK — brought to test electronics in a home with no power. Bing,
+// 2026-12-21: "this is for when we are testing electronics and there is not
+// power. we do not need it for any visit with electronics."
+export const POWER_BANK = "Power Bank";
+export const needsPowerBank = (packout: string[] = [], noLights: unknown) =>
+  (packout || []).includes("Electronics") && (noLights === true || noLights === "Y");
